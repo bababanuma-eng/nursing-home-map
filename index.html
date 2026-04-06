@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>北綾瀬駅・恵比寿駅から45分圏内 高評価老人ホームマップ</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; background: #f5f5f5; overflow: hidden; }
+
+  #app { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+  #header {
+    background: linear-gradient(135deg, #1a237e, #283593);
+    color: white;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #header h1 { font-size: 16px; font-weight: 700; }
+  #header p { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+  #header .note {
+    background: rgba(255,255,255,0.15);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 10px;
+    max-width: 420px;
+    line-height: 1.5;
+  }
+
+  #main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  #map { flex: 1; min-width: 0; }
+
+  #sidebar {
+    width: 380px;
+    flex-shrink: 0;
+    background: white;
+    border-left: 1px solid #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #sidebar-header {
+    padding: 12px 16px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #333;
+    flex-shrink: 0;
+  }
+  #sidebar-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .sidebar-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #999;
+    font-size: 13px;
+    text-align: center;
+    padding: 40px;
+    line-height: 1.8;
+  }
+  .sidebar-placeholder .icon { font-size: 48px; margin-bottom: 12px; }
+
+  .detail-card { padding: 16px; }
+  .detail-card .name {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1a237e;
+    margin-bottom: 4px;
+  }
+  .detail-card .operator {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+  }
+  .detail-card .address {
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 12px;
+  }
+
+  .detail-photo {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    background: #e0e0e0;
+  }
+
+  .rating-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #fff8e1;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .rating-box .score {
+    font-size: 24px;
+    font-weight: 900;
+    color: #e65100;
+  }
+  .rating-box .stars {
+    color: #f9a825;
+    font-size: 20px;
+    letter-spacing: 2px;
+  }
+  .rating-box .count {
+    font-size: 11px;
+    color: #888;
+    margin-left: auto;
+  }
+
+  .cost-box {
+    background: #f5f5f5;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .cost-box h4 {
+    font-size: 11px;
+    color: #777;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #ddd;
+  }
+  .cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .cost-row .label { font-size: 12px; color: #666; }
+  .cost-row .value { font-size: 15px; font-weight: 700; color: #1a237e; }
+
+  .desc {
+    font-size: 12px;
+    color: #555;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .tag {
+    background: #e3f2fd;
+    color: #1565c0;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .travel-box {
+    background: #e8f5e9;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: #2e7d32;
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+  .travel-box strong { color: #1b5e20; }
+
+  .hp-link {
+    display: block;
+    text-align: center;
+    background: #c62828;
+    color: white;
+    text-decoration: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background 0.2s;
+  }
+  .hp-link:hover { background: #b71c1c; }
+
+  .facility-list-item {
+    padding: 10px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .facility-list-item:hover { background: #f5f5f5; }
+  .facility-list-item.active { background: #e3f2fd; }
+  .facility-list-item .dot {
+    width: 10px; height: 10px;
+    background: #c62828;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .facility-list-item .info { flex: 1; min-width: 0; }
+  .facility-list-item .info .fname { font-size: 13px; font-weight: 700; color: #333; }
+  .facility-list-item .info .farea { font-size: 10px; color: #888; margin-top: 1px; }
+  .facility-list-item .frating { font-size: 12px; color: #e65100; font-weight: 700; flex-shrink: 0; }
+
+  .back-btn {
+    display: block;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #1565c0;
+    cursor: pointer;
+    border-bottom: 1px solid #e0e0e0;
+    background: #fafafa;
+    flex-shrink: 0;
+  }
+  .back-btn:hover { background: #e3f2fd; }
+
+  .station-label {
+    background: #1565c0;
+    color: white;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+
+  .legend {
+    background: white;
+    padding: 10px 14px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    font-size: 11px;
+    line-height: 1.8;
+  }
+  .legend-title { font-weight: 700; margin-bottom: 2px; }
+  .legend i {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header">
+    <div>
+      <h1>北綾瀬駅・恵比寿駅から公共交通機関45分圏内 高評価老人ホームマップ</h1>
+      <p>赤いドットをクリック、または右側リストから施設を選択すると詳細が表示されます</p>
+    </div>
+    <div class="note">
+      ※ 費用は85歳男性・要支援2の想定目安です。実際の費用はプラン・居室タイプにより異なります。最新情報は各施設へ直接お問い合わせください。
+    </div>
+  </div>
+  <div id="main">
+    <div id="map"></div>
+    <div id="sidebar">
+      <div id="sidebar-header">施設一覧（15施設）</div>
+      <div id="back-area"></div>
+      <div id="sidebar-content"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const facilities = [
+  {
+    name: "グランダ浅草橋",
+    area: "台東区柳橋2-20-4",
+    lat: 35.6967, lng: 139.7892,
+    rating: 4.1, reviewCount: 18,
+    photo: "https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=400&h=200&fit=crop",
+    moveinCost: "165〜1,650万円",
+    monthlyCost: "約28.9〜55.2万円",
+    features: ["看護師日中常駐", "24時間介護", "協力医療機関併設"],
+    travelKitaayase: "約30分（千代田線→浅草橋）",
+    travelEbisu: "約30分（日比谷線→秋葉原→浅草橋）",
+    operator: "ベネッセスタイルケア",
+    description: "隅田川沿いの閑静な立地。同一建物に協力医療機関があり、自立〜要介護5まで幅広く対応。",
+    url: "https://kaigo.benesse-style-care.co.jp/area_tokyo/taito/granda-asakusabashi"
+  },
+  {
+    name: "グランダ四谷",
+    area: "新宿区四谷三栄町11-4",
+    lat: 35.6867, lng: 139.7267,
+    rating: 4.0, reviewCount: 12,
+    photo: "https://images.unsplash.com/photo-1586105251261-72a756497a11?w=400&h=200&fit=crop",
+    moveinCost: "228〜2,120万円",
+    monthlyCost: "約32.5〜58.0万円",
+    features: ["駅徒歩5分", "要支援1から入居可", "リハビリ充実"],
+    travelKitaayase: "約35分（千代田線→大手町→四ツ谷）",
+    travelEbisu: "約20分（JR恵比寿→四ツ谷）",
+    operator: "ベネッセスタイルケア",
+    description: "JR四ツ谷駅徒歩5分の好アクセス。自立の方から要介護の方まで入居可能。都心でありながら緑豊かな環境。",
+    url: "https://kaigo.benesse-style-care.co.jp/area_tokyo/shinjuku/granda-yotsuya"
+  },
+  {
+    name: "チャームプレミア グラン 南麻布",
+    area: "港区南麻布4-12-25",
+    lat: 35.6505, lng: 139.7262,
+    rating: 4.3, reviewCount: 22,
+    photo: "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=400&h=200&fit=crop",
+    moveinCost: "750〜6,900万円",
+    monthlyCost: "約35.0〜78.0万円",
+    features: ["看護師24時間", "ホテルライク", "広尾駅徒歩6分"],
+    travelKitaayase: "約40分（千代田線→日比谷→広尾）",
+    travelEbisu: "約8分（日比谷線 恵比寿→広尾）",
+    operator: "チャーム・ケア・コーポレーション",
+    description: "広尾の閑静な高級住宅街に位置するプレミアム介護付き有料老人ホーム。24時間看護体制で安心。",
+    url: "https://www.charmcc.jp/home/charmpremiergrand_minamiazabu/"
+  },
+  {
+    name: "リアンレーヴ高田馬場",
+    area: "新宿区高田馬場1-27-1",
+    lat: 35.7128, lng: 139.7039,
+    rating: 3.9, reviewCount: 15,
+    photo: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=400&h=200&fit=crop",
+    moveinCost: "0〜300万円",
+    monthlyCost: "約22.0〜28.5万円",
+    features: ["入居金0円プラン有", "駅徒歩7分", "リハビリ重視"],
+    travelKitaayase: "約40分（千代田線→大手町→高田馬場）",
+    travelEbisu: "約20分（JR山手線）",
+    operator: "木下の介護",
+    description: "JR山手線高田馬場駅から徒歩7分。入居一時金0円プランもあり、費用を抑えたい方にも対応。",
+    url: "https://www.kinoshita-kaigo.co.jp/service/lianleve-takadanobaba/"
+  },
+  {
+    name: "ソナーレ目黒不動前",
+    area: "目黒区下目黒5-10-16",
+    lat: 35.6310, lng: 139.7103,
+    rating: 4.2, reviewCount: 9,
+    photo: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=200&fit=crop",
+    moveinCost: "280〜3,420万円",
+    monthlyCost: "約24.0〜65.0万円",
+    features: ["看護師24時間", "手厚い2:1介護", "ソニーグループ"],
+    travelKitaayase: "約45分（千代田線→日比谷→目黒→不動前）",
+    travelEbisu: "約12分（JR恵比寿→目黒→不動前）",
+    operator: "ライフケアデザイン（ソニーグループ）",
+    description: "2022年3月開設。看護師24時間配置、介護職員2:1以上の手厚い体制。ソニーグループの技術を活かしたケア。",
+    url: "https://lifecaredesign.co.jp/sonare/meguro-fudomae/"
+  },
+  {
+    name: "チャームプレミア 代々木初台",
+    area: "渋谷区本町3-7-10",
+    lat: 35.6808, lng: 139.6852,
+    rating: 4.0, reviewCount: 14,
+    photo: "https://images.unsplash.com/photo-1551190822-a9ce113ac100?w=400&h=200&fit=crop",
+    moveinCost: "0〜2,100万円",
+    monthlyCost: "約23.0〜58.0万円",
+    features: ["入居金0円プラン有", "初台駅徒歩5分", "新宿近接"],
+    travelKitaayase: "約40分（千代田線→代々木上原→初台）",
+    travelEbisu: "約20分（JR→新宿→京王線初台）",
+    operator: "チャーム・ケア・コーポレーション",
+    description: "京王新線初台駅徒歩5分。新宿エリアへのアクセス良好。0円入居プランもあり幅広いニーズに対応。",
+    url: "https://www.charmcc.jp/home/charmpremier_yoyogihatsudai/"
+  },
+  {
+    name: "グランダ目白弐番館",
+    area: "豊島区目白3-13-5",
+    lat: 35.7195, lng: 139.7057,
+    rating: 4.1, reviewCount: 11,
+    photo: "https://images.unsplash.com/photo-1584467735815-f778f274e296?w=400&h=200&fit=crop",
+    moveinCost: "193〜2,340万円",
+    monthlyCost: "約28.4〜52.0万円",
+    features: ["目白駅徒歩8分", "学習院大近く", "閑静な住宅街"],
+    travelKitaayase: "約40分（千代田線→西日暮里→池袋→目白）",
+    travelEbisu: "約22分（JR山手線）",
+    operator: "ベネッセスタイルケア",
+    description: "JR目白駅徒歩8分。学習院大学の森に隣接した閑静な住宅街。落ち着いた環境で穏やかな暮らし。",
+    url: "https://kaigo.benesse-style-care.co.jp/area_tokyo/toshima/granda-mejiro2"
+  },
+  {
+    name: "アリア文京本郷",
+    area: "文京区本郷2-38-15",
+    lat: 35.7058, lng: 139.7555,
+    rating: 4.2, reviewCount: 10,
+    photo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=400&h=200&fit=crop",
+    moveinCost: "285〜3,880万円",
+    monthlyCost: "約29.0〜68.0万円",
+    features: ["本郷三丁目駅近", "東大近接", "看護師24時間"],
+    travelKitaayase: "約30分（千代田線→新御茶ノ水→本郷三丁目）",
+    travelEbisu: "約25分（日比谷線→秋葉原→本郷三丁目）",
+    operator: "ベネッセスタイルケア",
+    description: "文京区の中心部、東京大学近くの閑静なエリア。24時間看護体制で医療ニーズにも対応。",
+    url: "https://kaigo.benesse-style-care.co.jp/area_tokyo/bunkyo/aria-bunkyohongo"
+  },
+  {
+    name: "ドーミー北綾瀬",
+    area: "足立区谷中1-26-16",
+    lat: 35.7735, lng: 139.8233,
+    rating: 3.8, reviewCount: 8,
+    photo: "https://images.unsplash.com/photo-1559757175-0eb30cd8c063?w=400&h=200&fit=crop",
+    moveinCost: "0円",
+    monthlyCost: "約15.0〜20.0万円",
+    features: ["入居金0円", "北綾瀬駅近", "睡眠ケア特化"],
+    travelKitaayase: "約5分（徒歩圏内）",
+    travelEbisu: "約45分（千代田線→日比谷→恵比寿）",
+    operator: "共立メンテナンス",
+    description: "北綾瀬駅至近。入居費用0円、月額も都内最安クラス。認知症予防に力を入れ、睡眠の質を測定した改善計画を作成。",
+    url: "https://www.kyoritsugroup.co.jp/dormy-senior/"
+  },
+  {
+    name: "リハビリホームグランダ赤羽",
+    area: "北区赤羽西1-31-2",
+    lat: 35.7775, lng: 139.7198,
+    rating: 3.9, reviewCount: 13,
+    photo: "https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?w=400&h=200&fit=crop",
+    moveinCost: "146〜1,080万円",
+    monthlyCost: "約24.1〜38.0万円",
+    features: ["リハビリ特化", "赤羽駅徒歩7分", "機能訓練充実"],
+    travelKitaayase: "約35分（千代田線→西日暮里→赤羽）",
+    travelEbisu: "約30分（JR埼京線）",
+    operator: "ベネッセスタイルケア",
+    description: "JR赤羽駅徒歩7分。リハビリに特化したプログラムで、要支援の方の身体機能維持をサポート。",
+    url: "https://kaigo.benesse-style-care.co.jp/area_tokyo/kita/rh-granda-akabane"
+  },
+  {
+    name: "アズハイム文京白山",
+    area: "文京区白山4-36-9",
+    lat: 35.7225, lng: 139.7483,
+    rating: 4.0, reviewCount: 16,
+    photo: "https://images.unsplash.com/photo-1590650153855-d9e808231d41?w=400&h=200&fit=crop",
+    moveinCost: "0〜960万円",
+    monthlyCost: "約19.5〜35.0万円",
+    features: ["入居金0円プラン有", "千石駅徒歩4分", "小石川植物園近く"],
+    travelKitaayase: "約30分（千代田線→千駄木→千石）",
+    travelEbisu: "約30分（日比谷線→春日→千石）",
+    operator: "アズハイム",
+    description: "都営三田線千石駅徒歩4分。小石川植物園が徒歩圏内。0円入居プランもあり費用を抑えることも可能。",
+    url: "https://as-heim.com/home/bunkyo-hakusan/"
+  },
+  {
+    name: "チャームプレミア 目白お留山",
+    area: "新宿区下落合2-13-18",
+    lat: 35.7178, lng: 139.7082,
+    rating: 4.1, reviewCount: 10,
+    photo: "https://images.unsplash.com/photo-1577993050174-24ed3425ae0b?w=400&h=200&fit=crop",
+    moveinCost: "0〜1,440万円",
+    monthlyCost: "約22.0〜46.0万円",
+    features: ["目白駅徒歩6分", "入居金0円プラン有", "高級住宅街"],
+    travelKitaayase: "約40分（千代田線→西日暮里→池袋→目白）",
+    travelEbisu: "約22分（JR山手線）",
+    operator: "チャーム・ケア・コーポレーション",
+    description: "JR目白駅徒歩6分。「おとめ山公園」に隣接した閑静な高級住宅街。入居金0円プランも選択可能。",
+    url: "https://www.charmcc.jp/home/charmpremier_mejirootomeyama/"
+  },
+  {
+    name: "応援家族 東京ベイ潮見",
+    area: "江東区潮見2-8-10",
+    lat: 35.6554, lng: 139.8143,
+    rating: 3.8, reviewCount: 20,
+    photo: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&h=200&fit=crop",
+    moveinCost: "0円",
+    monthlyCost: "約18.5〜22.0万円",
+    features: ["入居金0円", "潮見駅徒歩9分", "海辺の環境"],
+    travelKitaayase: "約40分（千代田線→大手町→京葉線→潮見）",
+    travelEbisu: "約35分（JR→東京→京葉線→潮見）",
+    operator: "木下の介護",
+    description: "JR京葉線潮見駅より徒歩9分。東京湾を望む開放的な環境。入居金0円で月額費用もリーズナブル。",
+    url: "https://www.kinoshita-kaigo.co.jp/service/ouenkazoku-tokyobay-shiomi/"
+  },
+  {
+    name: "SOMPOケア ラヴィーレ日暮里",
+    area: "荒川区東日暮里6-52-12",
+    lat: 35.7285, lng: 139.7755,
+    rating: 4.0, reviewCount: 11,
+    photo: "https://images.unsplash.com/photo-1582560475093-ba66accbc424?w=400&h=200&fit=crop",
+    moveinCost: "0〜810万円",
+    monthlyCost: "約22.0〜36.0万円",
+    features: ["日暮里駅徒歩8分", "入居金0円プラン有", "ターミナルケア"],
+    travelKitaayase: "約20分（千代田線→西日暮里→日暮里）",
+    travelEbisu: "約30分（JR山手線）",
+    operator: "SOMPOケア",
+    description: "JR日暮里駅徒歩8分。千代田線西日暮里から徒歩圏内で北綾瀬方面からのアクセス抜群。大手SOMPOグループ運営。",
+    url: "https://www.sompocare.com/service/home/laviere/H000582/"
+  },
+  {
+    name: "サンシティ銀座EAST",
+    area: "中央区新富1-13-1",
+    lat: 35.6710, lng: 139.7740,
+    rating: 4.3, reviewCount: 25,
+    photo: "https://images.unsplash.com/photo-1590650046871-92c51a7cde80?w=400&h=200&fit=crop",
+    moveinCost: "380〜4,200万円",
+    monthlyCost: "約28.0〜72.0万円",
+    features: ["銀座近接", "新富町駅徒歩1分", "高級志向"],
+    travelKitaayase: "約30分（千代田線→日比谷→新富町）",
+    travelEbisu: "約20分（日比谷線→築地→新富町）",
+    operator: "ハーフ・センチュリー・モア",
+    description: "東京メトロ新富町駅徒歩1分、銀座エリアの都心型高級シニアレジデンス。文化施設やグルメスポットが徒歩圏内。",
+    url: "https://www.hcm-suncity.jp/ginza-east/"
+  }
+];
+
+// Wait for Leaflet to load
+function initMap() {
+  var map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([35.700, 139.755], 12);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18
+  }).addTo(map);
+
+  // Station markers
+  var s1 = L.divIcon({ className: '', html: '<div class="station-label">🚉 北綾瀬駅</div>', iconSize: [100, 28], iconAnchor: [50, 14] });
+  var s2 = L.divIcon({ className: '', html: '<div class="station-label">🚉 恵比寿駅</div>', iconSize: [90, 28], iconAnchor: [45, 14] });
+  L.marker([35.7620, 139.8267], { icon: s1 }).addTo(map);
+  L.marker([35.6467, 139.7100], { icon: s2 }).addTo(map);
+
+  // 45-min approximate circles
+  L.circle([35.7620, 139.8267], { radius: 12000, color: '#1565c0', fillColor: '#1565c0', fillOpacity: 0.03, weight: 1.5, dashArray: '8,6' }).addTo(map);
+  L.circle([35.6467, 139.7100], { radius: 12000, color: '#1565c0', fillColor: '#1565c0', fillOpacity: 0.03, weight: 1.5, dashArray: '8,6' }).addTo(map);
+
+  function getStars(r) {
+    var full = Math.floor(r);
+    var half = (r % 1) >= 0.3;
+    var s = '';
+    for (var i = 0; i < full; i++) s += '★';
+    if (half) s += '☆';
+    return s;
+  }
+
+  var markers = [];
+
+  function showDetail(idx) {
+    var f = facilities[idx];
+    var backArea = document.getElementById('back-area');
+    backArea.innerHTML = '<div class="back-btn" onclick="showList()">← 一覧に戻る</div>';
+
+    var html = '<div class="detail-card">' +
+      '<div class="name">' + f.name + '</div>' +
+      '<div class="operator">運営：' + f.operator + '</div>' +
+      '<div class="address">📍 ' + f.area + '</div>' +
+      '<img class="detail-photo" src="' + f.photo + '" alt="' + f.name + '" onerror="this.style.background=\'#ddd\';this.alt=\'写真を読み込めません\'" />' +
+      '<div class="rating-box">' +
+        '<span class="score">' + f.rating + '</span>' +
+        '<span class="stars">' + getStars(f.rating) + '</span>' +
+        '<span class="count">Google口コミ ' + f.reviewCount + '件</span>' +
+      '</div>' +
+      '<div class="cost-box">' +
+        '<h4>💰 85歳男性・要支援2の場合（税込目安）</h4>' +
+        '<div class="cost-row"><span class="label">入居一時金</span><span class="value">' + f.moveinCost + '</span></div>' +
+        '<div class="cost-row"><span class="label">月額費用</span><span class="value">' + f.monthlyCost + '</span></div>' +
+      '</div>' +
+      '<div class="desc">' + f.description + '</div>' +
+      '<div class="tags">' + f.features.map(function(t){ return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
+      '<div class="travel-box">' +
+        '<strong>🚃 北綾瀬駅から：</strong>' + f.travelKitaayase + '<br>' +
+        '<strong>🚃 恵比寿駅から：</strong>' + f.travelEbisu +
+      '</div>' +
+      '<a class="hp-link" href="' + f.url + '" target="_blank" rel="noopener noreferrer">🔗 施設ホームページを開く</a>' +
+    '</div>';
+
+    document.getElementById('sidebar-content').innerHTML = html;
+    document.getElementById('sidebar-header').textContent = f.name + ' の詳細';
+
+    map.setView([f.lat, f.lng], 14, { animate: true });
+
+    markers.forEach(function(m, i) {
+      if (i === idx) {
+        m.setIcon(L.divIcon({
+          className: '',
+          html: '<div style="width:24px;height:24px;background:#c62828;border:3px solid #ffcdd2;border-radius:50%;box-shadow:0 0 12px rgba(198,40,40,0.7);"></div>',
+          iconSize: [24, 24], iconAnchor: [12, 12]
+        }));
+      } else {
+        m.setIcon(makeRedIcon());
+      }
+    });
+  }
+
+  function makeRedIcon() {
+    return L.divIcon({
+      className: '',
+      html: '<div style="width:16px;height:16px;background:#c62828;border:2.5px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(198,40,40,0.5);cursor:pointer;"></div>',
+      iconSize: [16, 16], iconAnchor: [8, 8]
+    });
+  }
+
+  window.showList = function() {
+    document.getElementById('back-area').innerHTML = '';
+    document.getElementById('sidebar-header').textContent = '施設一覧（' + facilities.length + '施設）';
+    renderList();
+    map.setView([35.700, 139.755], 12, { animate: true });
+    markers.forEach(function(m){ m.setIcon(makeRedIcon()); });
+  };
+
+  window.showDetail = showDetail;
+
+  function renderList() {
+    var html = '';
+    facilities.forEach(function(f, i) {
+      html += '<div class="facility-list-item" onclick="showDetail(' + i + ')">' +
+        '<div class="dot"></div>' +
+        '<div class="info"><div class="fname">' + f.name + '</div><div class="farea">' + f.area + '</div></div>' +
+        '<div class="frating">★ ' + f.rating + '</div>' +
+      '</div>';
+    });
+    document.getElementById('sidebar-content').innerHTML = html;
+  }
+
+  // Create markers
+  facilities.forEach(function(f, i) {
+    var marker = L.marker([f.lat, f.lng], { icon: makeRedIcon() }).addTo(map);
+    marker.on('click', function() { showDetail(i); });
+    marker.bindTooltip(f.name, { direction: 'top', offset: [0, -10] });
+    markers.push(marker);
+  });
+
+  // Legend
+  var legend = L.control({ position: 'bottomleft' });
+  legend.onAdd = function() {
+    var div = L.DomUtil.create('div', 'legend');
+    div.innerHTML = '<div class="legend-title">凡例</div>' +
+      '<div><i style="background:#c62828"></i> 高評価老人ホーム（' + facilities.length + '施設）</div>' +
+      '<div><i style="background:#1565c0"></i> 基準駅（北綾瀬・恵比寿）</div>' +
+      '<div style="font-size:10px;color:#888;margin-top:4px;">点線円は約45分圏のイメージです</div>';
+    return div;
+  };
+  legend.addTo(map);
+
+  renderList();
+}
+
+initMap();
+</script>
+</body>
+</html>
